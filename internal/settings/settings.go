@@ -69,6 +69,7 @@ type Settings struct {
 	UsagePingSent      bool              `json:"usagePingSent,omitempty"`
 	CrashReports       bool              `json:"crashReports,omitempty"`
 	AutoCheckUpdates   *bool             `json:"autoCheckUpdates,omitempty"`
+	AutoInstallSet     bool              `json:"autoInstallSet,omitempty"` // background installs were turned on once
 	LANSync            *bool             `json:"lanSync,omitempty"`
 	DeviceID           string            `json:"deviceId,omitempty"`
 	DeviceName         string            `json:"deviceName,omitempty"`

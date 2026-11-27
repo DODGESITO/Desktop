@@ -105,6 +105,7 @@ func Run() {
 			a.media = session
 		}
 		a.setupDesktop()
+		a.setupUpdates()
 		a.desktop.win.OnHide(a.releaseArtwork)
 		a.desktop.win.OnMinimize(a.releaseArtwork)
 		a.syncSystemMedia()

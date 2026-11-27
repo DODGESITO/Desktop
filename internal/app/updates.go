@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/EchoMusicApp/Echo-Music/internal/m3"
@@ -27,6 +28,81 @@ type updateState struct {
 	lastChecked time.Time
 	available   string
 	dialogOpen  bool
+	// installed is the version the updater installed in the background; it
+	// runs from the next launch.
+	installed string
+	// idleSince is when the window was last seen hidden with nothing playing,
+	// zero otherwise.
+	idleSince time.Time
+}
+
+// relaunchWhenIdleAfter is how long the app waits, hidden in the tray with
+// nothing playing, before it restarts into an update installed in the
+// background.
+const relaunchWhenIdleAfter = 5 * time.Minute
+
+// selfUpdates reports whether this copy installs updates itself, through
+// MyGo's signed updater: installed builds made with the update key. Others,
+// such as development builds and package-manager installs, only point to
+// the download page.
+func (a *app) selfUpdates() bool { return a.desktop.updates() }
+
+// setupUpdates connects the update window of MyGo's updater plugin to the
+// app. The first time, it turns on installing updates in the background,
+// so they arrive without asking; the user can turn it off in Settings or
+// in the update window.
+func (a *app) setupUpdates() {
+	if !a.selfUpdates() {
+		return
+	}
+	if !a.settings.AutoInstallSet {
+		updater.SetAutomaticDownloads(true)
+		a.settings.AutoInstallSet = true
+		a.saveSettings()
+	}
+	updater.OnChange(a.refresh)
+	updater.OnInstalled(func() {
+		version := updater.AvailableVersion()
+		if version == "" {
+			version = "The new version"
+		} else {
+			version = "Echo Music " + version
+		}
+		a.updates.installed = version
+		a.notice = version + " is installed and opens the next time Echo Music starts."
+		a.refresh()
+	})
+	a.every(time.Minute, func() { a.update(a.relaunchIntoUpdateWhenIdle) })
+}
+
+// relaunchIntoUpdateWhenIdle restarts the app into an installed update once
+// it has waited in the tray, with nothing playing, for a while: the update
+// takes effect without interrupting anyone.
+func (a *app) relaunchIntoUpdateWhenIdle() {
+	win := a.desktop.window()
+	if win == nil {
+		return
+	}
+	idle := !win.IsVisible() && !a.player.Playing()
+	var relaunch bool
+	a.updates.idleSince, relaunch = idleRelaunch(a.updates.installed != "", idle, a.updates.idleSince, time.Now())
+	if relaunch {
+		a.persistPlayback()
+		mygo.App.Relaunch()
+	}
+}
+
+// idleRelaunch decides whether to restart into an installed update: only
+// after the app has been idle (hidden, nothing playing) for
+// relaunchWhenIdleAfter in a row. It returns when the idle time started.
+func idleRelaunch(installed, idle bool, since, now time.Time) (time.Time, bool) {
+	if !installed || !idle {
+		return time.Time{}, false
+	}
+	if since.IsZero() {
+		return now, false
+	}
+	return since, now.Sub(since) >= relaunchWhenIdleAfter
 }
 
 func currentAppVersion() string {
@@ -48,6 +124,14 @@ func (a *app) setAutoCheckUpdates(on bool) {
 
 func (a *app) checkForUpdates(manual bool) {
 	a.updates.checkedOnce = true
+	if a.selfUpdates() {
+		// The updater plugin checks in the background by itself; asked
+		// here, its window shows the result, release notes and Install.
+		if manual {
+			updater.CheckForUpdates()
+		}
+		return
+	}
 	if a.updates.check.busy() {
 		return
 	}

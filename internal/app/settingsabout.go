@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/EchoMusicApp/Echo-Music/internal/report"
@@ -28,6 +29,23 @@ func (a *app) updatesCard(c *ui.Context) {
 					a.checkForUpdates(true)
 				}
 			})
+			if a.selfUpdates() {
+				ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+					settingLabel(c, "Check automatically", "Look for a new version in the background once a day.").Grow(1)
+					on := updater.AutomaticChecks()
+					if m3.Switch(c, &on, "Check automatically").Changed() {
+						updater.SetAutomaticChecks(on)
+					}
+				})
+				ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+					settingLabel(c, "Install updates automatically", "Downloads new versions in the background and installs them once their signature checks out. They open the next time Echo Music starts, or after a few minutes in the tray with nothing playing.").Grow(1)
+					on := updater.AutomaticDownloads()
+					if m3.Switch(c, &on, "Install updates automatically").Changed() {
+						updater.SetAutomaticDownloads(on)
+					}
+				})
+				return
+			}
 			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 				settingLabel(c, "Check automatically", "Check GitHub releases for a new version once a day.").Grow(1)
 				on := a.autoCheckUpdatesOn()
@@ -40,6 +58,18 @@ func (a *app) updatesCard(c *ui.Context) {
 }
 
 func (a *app) updateSubtitle() string {
+	if a.updates.installed != "" {
+		return a.updates.installed + " is installed and opens the next time Echo Music starts."
+	}
+	if a.selfUpdates() {
+		if v := updater.AvailableVersion(); v != "" {
+			return "Echo Music " + v + " is available."
+		}
+		if last := updater.LastCheck(); !last.IsZero() {
+			return "Last checked " + last.Format("Jan 2, 15:04") + "."
+		}
+		return "Installs signed updates from GitHub releases."
+	}
 	if a.updates.available != "" {
 		return "Echo Music " + a.updates.available + " is available."
 	}

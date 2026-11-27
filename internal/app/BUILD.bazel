@@ -142,6 +142,7 @@ go_test(
         "states_test.go",
         "subscription_test.go",
         "swipe_test.go",
+        "updates_idle_test.go",
         "zoom_test.go",
     ],
     embed = [":app"],

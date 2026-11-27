@@ -158,6 +158,10 @@ jobs:
         env:
           YT_DLP_VERSION: ${{ needs.gate.outputs.ytdlp }}
           GH_TOKEN: ${{ github.token }}
+          # Signs the self-updates (mygo.json "updates"). Without the secret,
+          # mygo build skips the update files and installed apps keep the
+          # version they have.
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           platform="${{ matrix.platform }}"
           if [ "$platform" = "darwin-universal" ]; then
@@ -231,6 +235,11 @@ jobs:
               scripts/package-linux.sh "${{ matrix.platform }}" "$VERSION" artifacts full
               ;;
           esac
+          # Self-updates: the manifest of the platform, the signed archive and
+          # the deltas, under the names the manifest gives them.
+          find "dist/${{ matrix.platform }}" -maxdepth 1 -type f \
+            \( -name 'update-*.json' -o -name '*.delta' -o -name '*.tar.gz' \) \
+            -exec cp -n {} artifacts/ \;
           ls -lh artifacts/
 
       - uses: actions/upload-artifact@v4
