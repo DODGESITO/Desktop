@@ -34,6 +34,7 @@ type Settings struct {
 	LogVolume          bool              `json:"logVolume,omitempty"`
 	AutoPlay           bool              `json:"autoPlay"`
 	AutoSkipDisliked   bool              `json:"autoSkipDisliked,omitempty"`
+	SponsorBlock       bool              `json:"sponsorBlock,omitempty"`
 	AccountAudio       bool              `json:"accountAudio,omitempty"`
 	PremiumOffered     bool              `json:"premiumOffered,omitempty"`
 	ExcludeAIGenerated bool              `json:"excludeAIGenerated,omitempty"`

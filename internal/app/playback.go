@@ -218,6 +218,7 @@ func (a *app) afterEnter(item youtube.MusicItem, changed bool) {
 	a.loadPlayingPlaylistRest()
 	if changed {
 		a.notch.resetLyrics()
+		a.loadSponsorSegments(item)
 	}
 	a.ensureUpNext()
 	a.loadPanel()
@@ -460,6 +461,7 @@ func (a *app) poll() {
 		return
 	}
 	if a.player.Playing() {
+		a.skipSponsorSegment()
 		a.syncEpisodeProgress()
 		if a.recoveries > 0 && a.player.Position() > a.recoveredFrom+recoveryHealthy {
 			a.recoveries = 0

@@ -646,6 +646,13 @@ func (a *app) playbackCard(c *ui.Context) {
 				a.saveSettings()
 			}
 		})
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+			settingLabel(c, "Skip non-music parts", "Jumps over intros, sponsors and talking that the SponsorBlock community marked in music videos. Only part of a hash of the video is sent.").Grow(1)
+			on := a.settings.SponsorBlock
+			if m3.Switch(c, &on, "Skip non-music parts").Changed() {
+				a.setSponsorBlock(on)
+			}
+		})
 	})
 }
 
